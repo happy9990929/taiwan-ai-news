@@ -1,76 +1,112 @@
-# 台灣 AI 新聞聚合
+# Taiwan AI News Dashboard
 
-每日自動彙整科技新報、iThome、數位時代、AI郵報 的 AI 相關新聞，依互動熱度排序。
+一個以 Next.js 建置的 AI 新聞儀表板作品。專案聚合公開新聞來源的標題、摘要與原文連結，透過簡單的熱度分數排序，呈現成可篩選的卡片式介面。
 
-## 快速啟動
+> 本 repo 不包含抓取後的資料集、原始 HTML、API key、cookie 或任何私密憑證。若要部署自己的版本，請自行確認資料來源授權、網站條款與使用限制。
 
-### 1. 安裝依賴
+## Features
+
+- 卡片式新聞列表與來源篩選
+- 依時效與互動數計算排序分數
+- Supabase 儲存文章 metadata 與同步紀錄
+- Vercel Cron 定時同步公開來源
+- Gemini API 產生 IG 圖卡文案草稿
+- Production 預設關閉公開手動同步端點
+
+## Tech Stack
+
+| Layer | Stack |
+|---|---|
+| App | Next.js App Router, React, TypeScript |
+| UI | Tailwind CSS |
+| Database | Supabase PostgreSQL |
+| Scheduled Jobs | Vercel Cron |
+| AI Copy | Gemini API |
+
+## Local Setup
+
+### 1. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 2. 建立 Supabase 資料庫
+### 2. Create Supabase tables
 
-1. 前往 [supabase.com](https://supabase.com) 建立免費專案
-2. 開啟 **SQL Editor**，貼上並執行 `supabase/schema.sql` 的全部內容
-3. 前往 **Settings → API** 複製以下三個值：
-   - `Project URL`
-   - `anon` public key
-   - `service_role` secret key
+1. Create a Supabase project.
+2. Open SQL Editor.
+3. Run the SQL in `supabase/schema.sql`.
+4. Copy the project URL, anon key, and service role key from Settings -> API.
 
-### 3. 設定環境變數
+### 3. Configure environment variables
 
 ```bash
 cp .env.local.example .env.local
-# 編輯 .env.local，填入 Supabase 的三個值
-# CRON_SECRET 可自訂任意字串
 ```
 
-### 4. 本機執行
+Fill in the required values:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+CRON_SECRET=
+GEMINI_API_KEY=
+```
+
+Optional values:
+
+```bash
+GEMINI_MODEL=gemini-2.5-flash
+ALLOW_PUBLIC_REFRESH=false
+NEXT_PUBLIC_ENABLE_MANUAL_FETCH=false
+```
+
+`ALLOW_PUBLIC_REFRESH` and `NEXT_PUBLIC_ENABLE_MANUAL_FETCH` should stay disabled for public deployments unless you intentionally want visitors to trigger a refresh.
+
+### 4. Run locally
 
 ```bash
 npm run dev
 ```
 
-瀏覽器開啟 http://localhost:3000
+Open `http://localhost:3000`.
 
-手動觸發抓取（本機不需 CRON_SECRET）：
-```
-GET http://localhost:3000/api/fetch-news
-```
+## Deployment
 
-## 部署到 Vercel
+1. Push this project to GitHub.
+2. Import the repo into Vercel.
+3. Add the environment variables from `.env.local.example`.
+4. Deploy.
 
-1. 將專案 push 到 GitHub
-2. 在 Vercel 匯入該 repo
-3. 在 **Settings → Environment Variables** 加入：
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `CRON_SECRET`（與本機設定的相同字串）
-4. 部署完成後，Vercel 會依 `vercel.json` 設定在以下時間自動抓取：
-   - 台灣時間 **09:30**（UTC 01:30）
-   - 台灣時間 **13:00**（UTC 05:00）
+`vercel.json` includes scheduled jobs for:
 
-> Vercel Cron Jobs 需要 **Pro 方案** 才能自訂排程；Hobby 方案每天只能執行一次（UTC 00:00）。
-> 免費替代方案：使用 [cron-job.org](https://cron-job.org) 定時 GET `/api/fetch-news`（需帶 `Authorization: Bearer <CRON_SECRET>` header）。
+- 09:30 Taiwan time
+- 13:00 Taiwan time
 
-## 技術架構
+The scheduled endpoint uses `CRON_SECRET` and is intended for server-to-server calls only.
 
-| 層 | 技術 |
-|---|---|
-| 前端 | Next.js 14 App Router + Tailwind CSS |
-| 資料庫 | Supabase (PostgreSQL) |
-| 排程 | Vercel Cron Jobs |
-| 部署 | Vercel |
+## Data Policy
 
-## 分數計算
+This project stores only article metadata needed for a dashboard experience:
 
-```
-score = 按讚數 + 留言數 × 2 + 時效獎勵
+- title
+- source
+- original URL
+- publication time
+- short excerpt when available
+- score and lightweight sync metadata
+
+It does not store full article bodies, images, cookies, account data, or raw scraped pages.
+
+## Scoring
+
+```txt
+score = likes + comments * 2 + freshness bonus
 ```
 
-時效獎勵：6 小時內 +10、24 小時內 +5、72 小時內 +2
+Freshness bonus:
 
-RSS 來源（科技新報/iThome/數位時代/AI郵報）無互動資料，主要靠時效分數排序。
+- within 6 hours: +10
+- within 24 hours: +5
+- within 72 hours: +2

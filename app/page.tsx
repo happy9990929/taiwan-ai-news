@@ -6,6 +6,8 @@ import { ArticleCard } from '@/components/ArticleCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
 
 const ALL_SOURCES: SourceName[] = ['科技新報', 'iThome', '數位時代', 'AI郵報'];
+const CAN_TRIGGER_FETCH = process.env.NODE_ENV !== 'production'
+  || process.env.NEXT_PUBLIC_ENABLE_MANUAL_FETCH === 'true';
 
 function formatTW(iso: string | null): string {
   if (!iso) return '尚未更新';
@@ -103,25 +105,27 @@ export default function Home() {
                 {refreshing ? '正在重新載入最新文章...' : '每日 09:30 與 13:00 自動更新'}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row lg:flex-col">
-                <button
-                  onClick={triggerFetch}
-                  disabled={fetching || refreshing}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:opacity-50"
-                  title="立即從各來源抓取新文章"
-                >
-                  {fetching ? (
-                    <svg className="h-4 w-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                  ) : (
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                  )}
-                  {fetching ? '抓取中...' : '立即更新'}
-                </button>
+                {CAN_TRIGGER_FETCH && (
+                  <button
+                    onClick={triggerFetch}
+                    disabled={fetching || refreshing}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:opacity-50"
+                    title="立即從各來源抓取新文章"
+                  >
+                    {fetching ? (
+                      <svg className="h-4 w-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                    ) : (
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                    )}
+                    {fetching ? '抓取中...' : '立即更新'}
+                  </button>
+                )}
                 <button
                   onClick={() => loadArticles(true)}
                   disabled={refreshing || fetching}

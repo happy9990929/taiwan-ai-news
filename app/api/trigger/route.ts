@@ -5,8 +5,14 @@ import { fetchAllArticles } from '@/lib/fetchers';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-// 手動觸發端點，不需要 CRON_SECRET（供前端按鈕使用）
 export async function POST() {
+  const allowManualRefresh = process.env.NODE_ENV !== 'production'
+    || process.env.ALLOW_PUBLIC_REFRESH === 'true';
+
+  if (!allowManualRefresh) {
+    return NextResponse.json({ error: 'Manual refresh is disabled' }, { status: 403 });
+  }
+
   const admin = getSupabaseAdmin();
 
   try {

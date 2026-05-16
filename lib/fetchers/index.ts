@@ -2,8 +2,6 @@ import { fetchRSSArticles } from './rss';
 import { fetchBnextArticles } from './bnext';
 import type { ArticleInsert } from '@/types/article';
 
-// Dcard 所有端點均被 Cloudflare 封鎖，已移除
-
 export interface FetchResult {
   articles: ArticleInsert[];
   stats: { rss: number; bnext: number };
