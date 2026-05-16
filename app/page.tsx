@@ -214,7 +214,7 @@ export default function Home() {
             <div>
               <h2 className="text-sm font-bold text-white">關於這個新聞聚合</h2>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">
-                以自動化流程彙整台灣 AI 相關文章，保留原文連結並提供快速篩選與圖卡文案產生。
+                以自動化流程彙整台灣 AI 相關文章，保留原文連結並提供快速篩選與卡片式閱讀介面。
               </p>
             </div>
             <div className="lg:text-right">

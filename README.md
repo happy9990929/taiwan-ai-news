@@ -10,7 +10,6 @@
 - 依時效與互動數計算排序分數
 - Supabase 儲存文章 metadata 與同步紀錄
 - Vercel Cron 定時同步公開來源
-- Gemini API 產生 IG 圖卡文案草稿
 - Production 預設關閉公開手動同步端點
 
 ## Tech Stack
@@ -21,7 +20,6 @@
 | UI | Tailwind CSS |
 | Database | Supabase PostgreSQL |
 | Scheduled Jobs | Vercel Cron |
-| AI Copy | Gemini API |
 
 ## Local Setup
 
@@ -51,13 +49,11 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=
-GEMINI_API_KEY=
 ```
 
 Optional values:
 
 ```bash
-GEMINI_MODEL=gemini-2.5-flash
 ALLOW_PUBLIC_REFRESH=false
 NEXT_PUBLIC_ENABLE_MANUAL_FETCH=false
 ```
