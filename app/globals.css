@@ -7,8 +7,12 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-slate-50 text-slate-950 antialiased;
+    @apply bg-[#f6f8fb] text-slate-950 antialiased;
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  }
+
+  ::selection {
+    @apply bg-blue-200 text-slate-950;
   }
 }
 

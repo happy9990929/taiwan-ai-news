@@ -67,6 +67,7 @@ export default function Home() {
   useEffect(() => { loadArticles(); }, [loadArticles]);
 
   const displayed = filter === 'all' ? articles : articles.filter(a => a.source === filter);
+  const highScoreCount = articles.filter(a => a.score >= 60).length;
 
   const sourceCounts = ALL_SOURCES.reduce<Record<string, number>>((acc, s) => {
     acc[s] = articles.filter(a => a.source === s).length;
@@ -74,60 +75,91 @@ export default function Home() {
   }, {});
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 shadow-sm backdrop-blur">
-        <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6 sm:py-5">
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <div>
-              <p className="mb-1 text-sm font-medium text-blue-600">AI News Digest</p>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">台灣 AI 新聞</h1>
-              <p className="mt-1 text-sm leading-6 text-slate-500">
-                上次更新：{formatTW(lastFetched)}
-                {refreshing && <span className="ml-2 text-blue-500">更新中…</span>}
+    <main className="min-h-screen overflow-hidden bg-[#f6f8fb] text-slate-950">
+      <section className="border-b border-slate-200/80 bg-[radial-gradient(circle_at_18%_0%,rgba(255,240,177,0.7),transparent_28%),linear-gradient(115deg,#fff9e6_0%,#f8fbff_45%,#eef6ff_100%)]">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
+            <div className="max-w-3xl">
+              <p className="mb-4 text-xs font-bold uppercase tracking-[0.28em] text-slate-400">AI News Digest</p>
+              <h1 className="max-w-2xl text-5xl font-black leading-[0.98] tracking-tight text-slate-950 sm:text-6xl lg:text-7xl">
+                台灣 AI 新聞，
+                <span className="mt-2 block text-blue-600">{articles.length}</span>
+                篇即時精選。
+              </h1>
+              <p className="mt-6 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg">
+                彙整台灣科技媒體與社群文章，依熱度與互動排序，快速掌握今日 AI 產業、產品與技術動態。
               </p>
+              <div className="mt-8 grid max-w-xl grid-cols-3 gap-5">
+                <Stat label="文章總數" value={articles.length} />
+                <Stat label="高熱度" value={highScoreCount} />
+                <Stat label="資料來源" value={ALL_SOURCES.length} />
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {/* 手動抓取按鈕 */}
-              <button
-                onClick={triggerFetch}
-                disabled={fetching || refreshing}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:opacity-50 sm:px-4"
-                title="立即從各來源抓取新文章"
-              >
-                {fetching ? (
-                  <svg className="h-4 w-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+
+            <div className="rounded-[1.75rem] border border-white/70 bg-white/70 p-5 shadow-[0_24px_80px_rgba(15,23,42,0.12)] backdrop-blur">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Last Sync</p>
+              <p className="mt-2 text-2xl font-black tracking-tight text-slate-950">{formatTW(lastFetched)}</p>
+              <p className="mt-2 min-h-6 text-sm text-slate-500">
+                {refreshing ? '正在重新載入最新文章...' : '每日 09:30 與 13:00 自動更新'}
+              </p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row lg:flex-col">
+                <button
+                  onClick={triggerFetch}
+                  disabled={fetching || refreshing}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:opacity-50"
+                  title="立即從各來源抓取新文章"
+                >
+                  {fetching ? (
+                    <svg className="h-4 w-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                  ) : (
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                  )}
+                  {fetching ? '抓取中...' : '立即更新'}
+                </button>
+                <button
+                  onClick={() => loadArticles(true)}
+                  disabled={refreshing || fetching}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40"
+                  title="重新載入列表"
+                >
+                  <svg
+                    className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`}
+                    fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                       d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
-                ) : (
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                )}
-                {fetching ? '抓取中…' : '立即更新'}
-              </button>
-              {/* 重新整理按鈕 */}
-              <button
-                onClick={() => loadArticles(true)}
-                disabled={refreshing || fetching}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-40"
-                title="重新載入列表"
-              >
-                <svg
-                  className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`}
-                  fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-              </button>
+                  重新整理
+                </button>
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Source filter tabs */}
-          <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-0.5">
+      {/* 抓取結果提示 */}
+      {fetchMsg && (
+        <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+          <div className={`rounded-xl px-4 py-3 text-sm font-medium ${
+            fetchMsg.startsWith('✓')
+              ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+              : 'border border-red-200 bg-red-50 text-red-700'
+          }`}>
+            {fetchMsg}
+          </div>
+        </div>
+      )}
+
+      {/* Content */}
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <div className="mb-7 flex justify-center">
+          <div className="scrollbar-hide flex max-w-full gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white/80 p-1.5 shadow-sm">
             <FilterBtn
               label="全部"
               count={articles.length}
@@ -145,25 +177,11 @@ export default function Home() {
             ))}
           </div>
         </div>
-      </header>
 
-      {/* 抓取結果提示 */}
-      {fetchMsg && (
-        <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
-          <div className={`rounded-xl px-4 py-3 text-sm font-medium ${
-            fetchMsg.startsWith('✓')
-              ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-              : 'border border-red-200 bg-red-50 text-red-700'
-          }`}>
-            {fetchMsg}
-          </div>
-        </div>
-      )}
-
-      {/* Content */}
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-6 sm:py-6">
         {loading ? (
-          Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 9 }).map((_, i) => <SkeletonCard key={i} />)}
+          </div>
         ) : error ? (
           <div className="py-20 text-center">
             <p className="text-base text-slate-500">{error}</p>
@@ -179,17 +197,41 @@ export default function Home() {
             {filter === 'all' ? '目前沒有 AI 相關新聞' : `${filter} 尚無相關文章`}
           </div>
         ) : (
-          displayed.map(a => <ArticleCard key={a.id} article={a} />)
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {displayed.map(a => <ArticleCard key={a.id} article={a} />)}
+          </div>
         )}
-      </div>
+      </section>
 
       {/* Footer */}
       {!loading && displayed.length > 0 && (
-        <p className="pb-10 text-center text-sm text-slate-400">
-          共 {displayed.length} 篇 · 每日 09:30 & 13:00 自動更新
-        </p>
+        <footer className="mt-4 bg-slate-950 text-slate-300">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:px-8">
+            <div>
+              <h2 className="text-sm font-bold text-white">關於這個新聞聚合</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">
+                以自動化流程彙整台灣 AI 相關文章，保留原文連結並提供快速篩選與圖卡文案產生。
+              </p>
+            </div>
+            <div className="lg:text-right">
+              <h2 className="text-sm font-bold text-white">目前列表</h2>
+              <p className="mt-3 text-sm leading-7 text-slate-400">
+                共 {displayed.length} 篇 · 每日 09:30 與 13:00 自動更新
+              </p>
+            </div>
+          </div>
+        </footer>
       )}
     </main>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <div className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{value}</div>
+      <div className="mt-1 text-xs font-bold tracking-wide text-slate-500">{label}</div>
+    </div>
   );
 }
 
@@ -201,15 +243,15 @@ function FilterBtn({
   return (
     <button
       onClick={onClick}
-      className={`flex min-h-9 flex-shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+      className={`flex min-h-9 flex-shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${
         active
-          ? 'bg-blue-600 text-white shadow-sm'
-          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          ? 'bg-slate-950 text-white shadow-sm'
+          : 'bg-transparent text-slate-600 hover:bg-slate-100'
       }`}
     >
       {label}
       {count > 0 && (
-        <span className={`text-xs ${active ? 'text-blue-100' : 'text-slate-400'}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs ${active ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-400'}`}>
           {count}
         </span>
       )}
