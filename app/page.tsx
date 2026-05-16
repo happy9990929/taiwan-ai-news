@@ -20,6 +20,11 @@ function formatTW(iso: string | null): string {
   });
 }
 
+function articleTime(article: Article): number {
+  const time = new Date(article.published_at ?? article.created_at).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
 export default function Home() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [lastFetched, setLastFetched] = useState<string | null>(null);
@@ -68,7 +73,9 @@ export default function Home() {
 
   useEffect(() => { loadArticles(); }, [loadArticles]);
 
-  const displayed = filter === 'all' ? articles : articles.filter(a => a.source === filter);
+  const displayed = (filter === 'all' ? articles : articles.filter(a => a.source === filter))
+    .slice()
+    .sort((a, b) => articleTime(b) - articleTime(a));
   const highScoreCount = articles.filter(a => a.score >= 60).length;
 
   const sourceCounts = ALL_SOURCES.reduce<Record<string, number>>((acc, s) => {

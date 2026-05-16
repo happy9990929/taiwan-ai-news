@@ -9,7 +9,8 @@ export async function GET() {
       .from('articles')
       .select('*')
       .neq('source', 'PTT')
-      .order('score', { ascending: false })
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
       .limit(100),
     supabase
       .from('fetch_logs')

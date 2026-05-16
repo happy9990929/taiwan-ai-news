@@ -70,6 +70,8 @@ Open `http://localhost:3000`.
 
 ## Deployment
 
+### Vercel
+
 1. Push this project to GitHub.
 2. Import the repo into Vercel.
 3. Add the environment variables from `.env.local.example`.
@@ -81,6 +83,28 @@ Open `http://localhost:3000`.
 - 13:00 Taiwan time
 
 The scheduled endpoint uses `CRON_SECRET` and is intended for server-to-server calls only.
+
+### GitHub Actions
+
+This repo includes `.github/workflows/deploy.yml` for production deployment from GitHub Actions.
+
+Add these repository secrets in GitHub:
+
+```bash
+VERCEL_TOKEN=
+VERCEL_ORG_ID=
+VERCEL_PROJECT_ID=
+```
+
+You can find `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` after linking the project with Vercel CLI, or from the generated `.vercel/project.json` values. Do not commit `.vercel/`.
+
+After the secrets are set, every push to `main` runs:
+
+- `npm ci`
+- `npm run lint`
+- `vercel pull --environment=production`
+- `vercel build --prod`
+- `vercel deploy --prebuilt --prod`
 
 ## Data Policy
 
