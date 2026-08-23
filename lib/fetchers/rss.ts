@@ -26,10 +26,33 @@ async function parseFeed(url: string) {
   }
 }
 
-const RSS_SOURCES: { url: string; name: SourceName; skipAIFilter?: boolean }[] = [
-  { url: 'https://technews.tw/feed/', name: '科技新報' },
+// 依網域排除（含子網域），例：'finance.technews.tw' 會擋掉 https://finance.technews.tw/...
+function isExcludedHost(link: string, hosts: string[]) {
+  let host: string;
+  try {
+    host = new URL(link).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return hosts.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+// 科技新報 feed 會混入財經頻道（finance.technews.tw）的文章，排除掉
+const TECHNEWS_EXCLUDED_HOSTS = ['finance.technews.tw'];
+
+// 所有被排除的網域（含子網域），資料庫清理時一併用到
+export const EXCLUDED_HOSTS = [...TECHNEWS_EXCLUDED_HOSTS];
+
+const RSS_SOURCES: {
+  url: string;
+  name: SourceName;
+  skipAIFilter?: boolean;
+  excludeHosts?: string[];
+}[] = [
+  { url: 'https://technews.tw/feed/', name: '科技新報', excludeHosts: TECHNEWS_EXCLUDED_HOSTS },
   { url: 'https://www.ithome.com.tw/rss', name: 'iThome' },
-  { url: 'https://www.aiposthub.com/feed/', name: 'AI郵報', skipAIFilter: true },
+  // /feed/ 會 301 轉到 /rss/，直接用最終網址少一次往返
+  { url: 'https://www.aiposthub.com/rss/', name: 'AI郵報', skipAIFilter: true },
   // 數位時代 RSS 已停用（404），改用網頁抓取見 bnext.ts
 ];
 
@@ -46,6 +69,7 @@ export async function fetchRSSArticles(): Promise<ArticleInsert[]> {
 
         if (!source.skipAIFilter && !isAIRelated(title) && !isAIRelated(excerpt)) continue;
         if (!item.link) continue;
+        if (source.excludeHosts && isExcludedHost(item.link, source.excludeHosts)) continue;
 
         const publishedAt = item.pubDate ? new Date(item.pubDate).toISOString() : null;
 

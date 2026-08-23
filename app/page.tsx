@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { Article, SourceName } from '@/types/article';
 import { ArticleCard } from '@/components/ArticleCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
+import { FETCH_SCHEDULE_LABEL } from '@/lib/schedule';
 
 const ALL_SOURCES: SourceName[] = ['科技新報', 'iThome', '數位時代', 'AI郵報'];
+const POLL_INTERVAL_MS = 5 * 60_000;
 const CAN_TRIGGER_FETCH = process.env.NODE_ENV !== 'production'
   || process.env.NEXT_PUBLIC_ENABLE_MANUAL_FETCH === 'true';
 
@@ -34,20 +36,34 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [fetchMsg, setFetchMsg] = useState<string | null>(null);
+  const lastFetchedRef = useRef<string | null>(null);
 
-  const loadArticles = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    else setRefreshing(true);
+  // 'initial' 首次載入 / 'manual' 使用者按重新整理 / 'background' 自動輪詢（不顯示載入中）
+  const loadArticles = useCallback(async (mode: 'initial' | 'manual' | 'background' = 'initial') => {
+    if (mode === 'initial') setLoading(true);
+    if (mode === 'manual') setRefreshing(true);
 
     try {
       const res = await fetch('/api/articles', { cache: 'no-store' });
       if (!res.ok) throw new Error('載入失敗');
       const data = await res.json();
+      const nextLastFetched: string | null = data.lastFetched ?? null;
+
+      // 用 lastFetched 判斷資料庫是否真的被抓取過，而不是猜排程時間到了沒
+      const prevLastFetched = lastFetchedRef.current;
+      lastFetchedRef.current = nextLastFetched;
+
       setArticles(data.articles ?? []);
-      setLastFetched(data.lastFetched ?? null);
+      setLastFetched(nextLastFetched);
       setError(null);
+
+      if (mode === 'background' && prevLastFetched && nextLastFetched && nextLastFetched !== prevLastFetched) {
+        setFetchMsg(`✓ 已同步最新資料，目前 ${(data.articles ?? []).length} 篇`);
+        setTimeout(() => setFetchMsg(null), 4000);
+      }
     } catch {
-      setError('無法載入新聞，請稍後再試');
+      // 背景輪詢失敗不打擾使用者，畫面維持既有資料
+      if (mode !== 'background') setError('無法載入新聞，請稍後再試');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -62,7 +78,7 @@ export default function Home() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? '抓取失敗');
       setFetchMsg(`✓ 抓到 ${data.count} 篇新文章`);
-      await loadArticles(true);
+      await loadArticles('manual');
     } catch (e) {
       setFetchMsg(`✗ ${e instanceof Error ? e.message : '抓取失敗'}`);
     } finally {
@@ -71,7 +87,23 @@ export default function Home() {
     }
   }, [loadArticles]);
 
-  useEffect(() => { loadArticles(); }, [loadArticles]);
+  useEffect(() => { loadArticles('initial'); }, [loadArticles]);
+
+  // 背景同步：定時 + 切回分頁時檢查資料庫有沒有被 cron 更新過
+  useEffect(() => {
+    const check = () => {
+      if (document.hidden) return;
+      loadArticles('background');
+    };
+
+    const timer = setInterval(check, POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', check);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [loadArticles]);
 
   const displayed = (filter === 'all' ? articles : articles.filter(a => a.source === filter))
     .slice()
@@ -109,7 +141,7 @@ export default function Home() {
               <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">Last Sync</p>
               <p className="mt-2 text-2xl font-black tracking-tight text-slate-950">{formatTW(lastFetched)}</p>
               <p className="mt-2 min-h-6 text-sm text-slate-500">
-                {refreshing ? '正在重新載入最新文章...' : '每日 09:30 與 13:00 自動更新'}
+                {refreshing ? '正在重新載入最新文章...' : FETCH_SCHEDULE_LABEL}
               </p>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row lg:flex-col">
                 {CAN_TRIGGER_FETCH && (
@@ -134,7 +166,7 @@ export default function Home() {
                   </button>
                 )}
                 <button
-                  onClick={() => loadArticles(true)}
+                  onClick={() => loadArticles('manual')}
                   disabled={refreshing || fetching}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40"
                   title="重新載入列表"

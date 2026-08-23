@@ -79,8 +79,8 @@ Open `http://localhost:3000`.
 
 `vercel.json` includes scheduled jobs for:
 
-- 09:30 Taiwan time
-- 13:00 Taiwan time
+- 08:30 Taiwan time
+- 20:00 Taiwan time
 
 The scheduled endpoint uses `CRON_SECRET` and is intended for server-to-server calls only.
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { fetchAllArticles } from '@/lib/fetchers';
+import { cleanupArticles } from '@/lib/cleanup';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -26,8 +27,7 @@ export async function POST() {
       if (error) throw error;
     }
 
-    const cutoff = new Date(Date.now() - 30 * 24 * 3600_000).toISOString();
-    await admin.from('articles').delete().lt('created_at', cutoff);
+    await cleanupArticles(admin);
 
     await admin.from('fetch_logs').insert({
       articles_count: articles.length,
