@@ -7,7 +7,7 @@ import { SkeletonCard } from '@/components/SkeletonCard';
 import { FETCH_SCHEDULE_LABEL } from '@/lib/schedule';
 
 const ALL_SOURCES: SourceName[] = ['科技新報', 'iThome', '數位時代', 'AI郵報'];
-const POLL_INTERVAL_MS = 5 * 60_000;
+const POLL_INTERVAL_MS = 2 * 60_000;
 const CAN_TRIGGER_FETCH = process.env.NODE_ENV !== 'production'
   || process.env.NEXT_PUBLIC_ENABLE_MANUAL_FETCH === 'true';
 
@@ -89,19 +89,25 @@ export default function Home() {
 
   useEffect(() => { loadArticles('initial'); }, [loadArticles]);
 
-  // 背景同步：定時 + 切回分頁時檢查資料庫有沒有被 cron 更新過
+  // 背景同步：定時輪詢資料庫有沒有被 cron 更新過。
+  // 不因 document.hidden 跳過——分頁在背景時 interval 只會被瀏覽器降頻，
+  // 跳過反而會讓「回到分頁前 cron 已經跑完」的更新一直等不到。
   useEffect(() => {
-    const check = () => {
-      if (document.hidden) return;
-      loadArticles('background');
+    const check = () => loadArticles('background');
+
+    // 切回分頁 / 切回視窗時立即追平，不用等下一次 interval
+    const checkOnReturn = () => {
+      if (document.visibilityState === 'visible') check();
     };
 
     const timer = setInterval(check, POLL_INTERVAL_MS);
-    document.addEventListener('visibilitychange', check);
+    document.addEventListener('visibilitychange', checkOnReturn);
+    window.addEventListener('focus', checkOnReturn);
 
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', check);
+      document.removeEventListener('visibilitychange', checkOnReturn);
+      window.removeEventListener('focus', checkOnReturn);
     };
   }, [loadArticles]);
 
@@ -259,7 +265,7 @@ export default function Home() {
             <div className="lg:text-right">
               <h2 className="text-sm font-bold text-white">目前列表</h2>
               <p className="mt-3 text-sm leading-7 text-slate-400">
-                共 {displayed.length} 篇 · 每日 09:30 與 13:00 自動更新
+                共 {displayed.length} 篇 · {FETCH_SCHEDULE_LABEL}
               </p>
             </div>
           </div>

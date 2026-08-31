@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
-export const revalidate = 300; // 5 分鐘快取
+// 不快取：前端會定期輪詢比對 lastFetched，快取會讓它一直拿到舊快照
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const [articlesRes, logRes] = await Promise.all([

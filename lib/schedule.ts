@@ -19,6 +19,8 @@ export const FETCH_SCHEDULE_TIMES: string[] = (vercelConfig.crons ?? [])
   .filter((time): time is string => time !== null)
   .sort();
 
+// Vercel Hobby 的 cron 只保證「在指定的那個小時內」觸發，實際會晚幾十分鐘，
+// 所以文案講「前後」，確切時間看畫面上的 Last Sync。
 export const FETCH_SCHEDULE_LABEL = FETCH_SCHEDULE_TIMES.length > 0
-  ? `每日 ${FETCH_SCHEDULE_TIMES.join('、')} 自動更新`
+  ? `每日 ${FETCH_SCHEDULE_TIMES.join('、')} 前後自動更新`
   : '尚未設定自動更新排程';
